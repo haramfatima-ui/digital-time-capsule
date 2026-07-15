@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Time Capsule</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top right, #fff1f2, #f0f9ff, #faf6f0); /* Baby Pink, Light Blue, and Warm Brown/Beige undertones */
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(74, 42, 33, 0.08); /* Soft brown-tinted border */
+        }
+
+        .premium-gradient {
+            background: linear-gradient(135deg, #1c1310 0%, #2e1c16 100%); /* Elegant Dark Espresso Brown / Black */
+        }
+
+        .page-transition {
+            transition: all 0.5s ease-in-out;
+        }
+
+        /* Diary Book Styles */
+        .diary-font {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        .polaroid-frame {
+            background: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(74, 42, 33, 0.15), 0 8px 10px -6px rgba(74, 42, 33, 0.1);
+            transform: rotate(-1deg);
+        }
+
+        .tape-effect {
+            background: rgba(244, 184, 196, 0.5); /* Cute Baby Pink translucent tape */
+            backdrop-filter: blur(1px);
+            transform: rotate(-3deg);
+        }
+
+        /* Timeline Styles */
+        .timeline-container {
+            position: relative;
+        }
+        .timeline-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 20px;
+            width: 2px;
+            border-left: 2px dashed #f4b8c4; /* Baby pink dashed timeline */
+        }
+        @media (min-width: 768px) {
+            .timeline-container::before {
+                left: 50%;
+                transform: translateX(-50%);
+            }
+        }
+
+        /* Custom Scrollbar for Story Scroll inside Book */
+        .story-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .story-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .story-scroll::-webkit-scrollbar-thumb {
+            background: #f4b8c4;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="text-neutral-800 min-h-screen flex flex-col justify-between p-4 md:p-8 antialiased">
+
+    <header id="appHeader" class="max-w-6xl mx-auto w-full flex justify-end items-center mb-4 hidden">
+        <div class="flex items-center gap-3">
+            <span class="text-xs font-bold text-amber-900/80 bg-white border border-pink-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm">
+                User: <span id="activeUsername" class="text-neutral-950 font-extrabold">Guest</span>
+            </span>
+            <button onclick="handleLogout()" class="text-xs font-bold text-red-600 hover:text-red-800 flex items-center gap-1 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+            </button>
+        </div>
+    </header>
+
+    <div id="authPage" class="max-w-md mx-auto w-full flex-1 flex flex-col justify-center page-transition">
+        <div class="glass rounded-3xl p-6 border border-pink-100 shadow-xl">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-black text-neutral-900 tracking-tight">Digital Time Capsule</h2>
+                <p class="text-xs text-neutral-500 mt-1">Please login or create an account to access your memories</p>
+            </div>
+
+            <div class="flex border-b border-pink-100 mb-6">
+                <button id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 pb-3 text-sm font-black border-b-2 border-pink-400 text-pink-600">Login</button>
+                <button id="tabRegister" onclick="switchAuthTab('register')" class="flex-1 pb-3 text-sm font-bold border-b-2 border-transparent text-neutral-400 hover:text-neutral-650">Create Account</button>
+            </div>
+
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-amber-900/80 mb-1.5 uppercase tracking-wide">Username</label>
+                    <input type="text" id="loginUser" required placeholder="Enter username" class="w-full bg-white/80 border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 outline-none focus:border-pink-300">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-amber-900/80 mb-1.5 uppercase tracking-wide">Password</label>
+                    <input type="password" id="loginPass" required placeholder="Enter password" class="w-full bg-white/80 border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 outline-none focus:border-pink-300">
+                </div>
+                <button type="submit" class="w-full premium-gradient text-white font-bold text-sm py-3.5 rounded-xl shadow-lg hover:opacity-95 transition-all">
+                    Login
+                </button>
+            </form>
+
+            <form id="registerForm" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-bold text-amber-900/80 mb-1.5 uppercase tracking-wide">Choose Username</label>
+                    <input type="text" id="regUser" required placeholder="Create unique username" class="w-full bg-white/80 border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 outline-none focus:border-pink-300">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-amber-900/80 mb-1.5 uppercase tracking-wide">Set Password</label>
+                    <input type="password" id="regPass" required placeholder="Create strong password" class="w-full bg-white/80 border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 outline-none focus:border-pink-300">
+                </div>
+                <button type="submit" class="w-full bg-sky-600 text-white font-bold text-sm py-3.5 rounded-xl shadow-lg hover:bg-sky-700 transition-all">
+                    Register
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="page1" class="max-w-4xl mx-auto w-full hidden flex-1 flex flex-col justify-center items-center py-8 page-transition">
+        <span class="text-sm font-extrabold tracking-widest text-pink-500 uppercase mb-2">Digital Capsule</span>
+        <h1 class="text-4xl md:text-6xl font-black text-neutral-900 tracking-tight text-center mb-3">
+            Capture your moment
+        </h1>
+        <h3 class="text-lg md:text-xl font-semibold text-neutral-600 text-center max-w-xl mb-12">
+            Add photos, notes, or videos. Personalize your capsule your way.
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full mb-12">
+            <div class="glass border border-pink-100 rounded-3xl p-4 shadow-md overflow-hidden relative">
+                <img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=600&q=80" 
+                     alt="Mountain Family Lake" class="w-full h-48 object-cover rounded-2xl mb-4 shadow-inner">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h4 class="font-extrabold text-neutral-950 text-base">Summer Lake Retreat</h4>
+                        <p class="text-xs text-neutral-500">Naran Valley Adventure</p>
+                    </div>
+                    <span class="text-[10px] font-bold bg-sky-50 border border-sky-100 px-2 py-1 rounded-md text-sky-800">Family Trip</span>
+                </div>
+                <div class="flex justify-between items-center mt-4 pt-3 border-t border-neutral-200/60">
+                    <span class="text-xs text-neutral-500">Date: June 15, 2026</span>
+                    <span class="text-[10px] font-extrabold uppercase bg-pink-50 border border-pink-100 text-pink-700 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-pink-500"></i> Memory Saved
+                    </span>
+                </div>
+            </div>
+
+            <div class="glass border border-pink-100 rounded-3xl p-4 shadow-md overflow-hidden relative">
+                <img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=600&q=80" 
+                     alt="Beach sunset family" class="w-full h-48 object-cover rounded-2xl mb-4 shadow-inner">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h4 class="font-extrabold text-neutral-950 text-base">Sunset Boat Excursion</h4>
+                        <p class="text-xs text-slate-500">Deep Sea Memories</p>
+                    </div>
+                    <span class="text-[10px] font-bold bg-sky-50 border border-sky-100 px-2 py-1 rounded-md text-sky-800">Family Trip</span>
+                </div>
+                <div class="flex justify-between items-center mt-4 pt-3 border-t border-neutral-200/60">
+                    <span class="text-xs text-neutral-500">Date: July 04, 2026</span>
+                    <span class="text-[10px] font-extrabold uppercase bg-pink-50 border border-pink-100 text-pink-700 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-pink-500"></i> Memory Saved
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="navigateToPage(2)" class="group flex items-center gap-3 bg-neutral-950 text-white font-extrabold px-8 py-4 rounded-2xl shadow-xl hover:bg-neutral-900 hover:scale-105 transition-all">
+            <span>Start saving your memories</span>
+            <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1.5 transition-transform"></i>
+        </button>
+    </div>
+
+    <div id="page2" class="max-w-5xl mx-auto w-full hidden page-transition flex-1 flex flex-col justify-center py-6 relative">
+        <div class="text-center mb-10">
+            <h2 class="text-3xl md:text-5xl font-black text-neutral-900 tracking-tight mb-2">
+                A capsule for every story
+            </h2>
+            <p class="text-sm md:text-base text-amber-900/70 max-w-xl mx-auto font-medium">
+                From birthdays to weddings, from love to milestones. Pick your theme and start saving memories.
+            </p>
+        </div>
+
+        <div id="templatesContainer" class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
+            <button onclick="selectTemplate('Birthday Party', '🎂')" class="glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3">🎂</span>
+                <span class="text-sm font-extrabold text-neutral-900">Birthday</span>
+            </button>
+            <button onclick="selectTemplate('Wed weddings & Nikah', '💍')" class="glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3">💍</span>
+                <span class="text-sm font-extrabold text-neutral-900">Wedding</span>
+            </button>
+            <button onclick="selectTemplate('Cultural Heritage', '✨')" class="glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3">✨</span>
+                <span class="text-sm font-extrabold text-neutral-900">Cultural</span>
+            </button>
+            <button onclick="selectTemplate('Family Trip', '🏔️')" class="glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3">🏔️</span>
+                <span class="text-sm font-extrabold text-neutral-900">Family Trip</span>
+            </button>
+            <button onclick="selectTemplate('Love Letters', '💖')" class="glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3">💖</span>
+                <span class="text-sm font-extrabold text-neutral-900">Love</span>
+            </button>
+            <button onclick="selectTemplate('Life Milestones', '🎓')" class="glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3">🎓</span>
+                <span class="text-sm font-extrabold text-neutral-900">Milestone</span>
+            </button>
+            <button onclick="selectTemplate('Personal Diaries', '✍️')" class="glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3">✍️</span>
+                <span class="text-sm font-extrabold text-neutral-900">Diaries</span>
+            </button>
+            <button onclick="selectTemplate('Festival & Eid', '🌙')" class="glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3">🌙</span>
+                <span class="text-sm font-extrabold text-neutral-900">Festivals</span>
+            </button>
+            <button onclick="selectTemplate('Work Achievements', '💼')" class="glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3">💼</span>
+                <span class="text-sm font-extrabold text-neutral-900">Professional</span>
+            </button>
+            
+            <button onclick="toggleCustomThemeModal(true)" class="border-2 border-dashed border-pink-200 hover:border-pink-400 bg-white/40 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1">
+                <span class="text-3xl mb-3 text-pink-400 group-hover:scale-110 transition-transform">➕</span>
+                <span class="text-sm font-bold text-pink-500 group-hover:text-pink-700">Custom Theme</span>
+            </button>
+        </div>
+        
+        <div class="flex justify-center">
+            <button onclick="navigateToPage(4)" class="text-neutral-500 hover:text-neutral-900 font-bold text-xs flex items-center gap-1">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> View Saved Memories
+            </button>
+        </div>
+
+        <div id="customThemeModal" class="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-3xl p-6 max-w-sm w-full border border-pink-100 shadow-2xl space-y-4">
+                <h3 class="text-lg font-extrabold text-neutral-900">Create Custom Theme</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-600 mb-1">Select Theme Emoji</label>
+                        <select id="customEmoji" class="w-full bg-pink-50/30 border border-pink-100 rounded-xl px-3 py-2 text-base outline-none">
+                            <option value="🏕️">🏕️ Camping</option>
+                            <option value="🎒">🎒 School</option>
+                            <option value="🍽️">🍽️ Food</option>
+                            <option value="🌟">🌟 Success</option>
+                            <option value="🎮">🎮 Gaming</option>
+                            <option value="🚗">🚗 Roadtrip</option>
+                            <option value="🌴">🌴 Vacation</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-600 mb-1">Theme Title</label>
+                        <input type="text" id="customTitle" placeholder="e.g. Friends Reunion, Graduation" class="w-full bg-pink-50/30 border border-pink-100 rounded-xl px-3 py-2 text-xs outline-none focus:border-pink-300">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="toggleCustomThemeModal(false)" class="px-3 py-2 rounded-xl text-xs font-bold text-neutral-500 hover:bg-neutral-100">Cancel</button>
+                    <button onclick="createNewCustomTheme()" class="px-4 py-2 rounded-xl text-xs font-bold bg-neutral-950 text-white hover:bg-neutral-900">Add Theme</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page3" class="max-w-xl mx-auto w-full hidden page-transition flex-1 flex flex-col justify-center py-8">
+        <div class="glass rounded-3xl p-6 border border-pink-100 relative overflow-hidden shadow-lg">
+            <div class="flex items-center gap-3 mb-4">
+                <span id="formEmoji" class="text-3xl">🏔️</span>
+                <div>
+                    <h2 class="text-xl font-bold text-neutral-900">Save Memory Capsule</h2>
+                    <p class="text-xs text-neutral-500">Theme Category: <span id="formCategory" class="font-extrabold text-pink-600">Family Trip</span></p>
+                </div>
+            </div>
+
+            <form id="capsuleForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-amber-900/80 mb-1.5 uppercase tracking-wide">Memory Title</label>
+                    <input type="text" id="title" required placeholder="e.g. My Graduation Day, Road Trip..." 
+                        class="w-full bg-white/80 border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 outline-none focus:border-pink-300">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-amber-900/80 mb-1.5 uppercase tracking-wide">Write Your Story (Text)</label>
+                    <textarea id="message" required rows="4" placeholder="Share your feelings, experiences or specific memory highlights here..." 
+                        class="w-full bg-white/80 border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 outline-none resize-none focus:border-pink-300"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-amber-900/80 mb-1.5 uppercase tracking-wide">Select Mood / Vibe</label>
+                    <select id="moodSelect" class="w-full bg-white/80 border border-neutral-200 rounded-xl px-4 py-3 text-sm text-neutral-900 outline-none focus:border-pink-300">
+                        <option value="All">🌈 Normal Vibe</option>
+                        <option value="Happy">🎉 Happy / Celebration</option>
+                        <option value="Nostalgic">🥺 Nostalgic</option>
+                        <option value="Cozy">☕ Cozy & Calm</option>
+                        <option value="Adventurous">🏔️ Adventurous</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-amber-900/80 mb-1.5 uppercase tracking-wide">Upload Photo</label>
+                        <label class="flex flex-col items-center justify-center w-full h-12 bg-white/85 border border-neutral-200 border-dashed rounded-xl cursor-pointer hover:bg-pink-50/20 transition-colors">
+                            <div class="flex items-center gap-2 px-3 text-neutral-500">
+                                <i data-lucide="upload-cloud" class="w-4 h-4 text-pink-400"></i>
+                                <span class="text-xs font-medium" id="uploadStatusText">Select Image</span>
+                            </div>
+                            <input type="file" id="imageUpload" accept="image/*" class="hidden">
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-amber-900/80 mb-1.5 uppercase tracking-wide">Memory Date</label>
+                        <input type="date" id="memoryDate" required 
+                            class="w-full bg-white/80 border border-neutral-200 rounded-xl px-4 py-3 text-xs text-neutral-900 outline-none focus:border-pink-300">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full premium-gradient hover:opacity-95 text-white font-bold text-sm py-3.5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4 text-pink-300"></i> Save Memory in Capsule
+                </button>
+            </form>
+        </div>
+
+        <div class="flex justify-center mt-6">
+            <button onclick="navigateToPage(2)" class="text-neutral-500 hover:text-neutral-900 font-bold text-xs flex items-center gap-1">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> Back to Themes
+            </button>
+        </div>
+    </div>
+
+    <div id="page4" class="max-w-5xl mx-auto w-full hidden page-transition flex-1 flex flex-col justify-start py-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 pb-4 border-b border-pink-100">
+            <div>
+                <h2 class="text-2xl font-black text-neutral-900 flex items-center gap-2">
+                    <i data-lucide="folder-heart" class="w-6 h-6 text-pink-500"></i> Saved Memories
+                </h2>
+                <p class="text-xs text-neutral-500">Your personalized album of memories, organized beautifully.</p>
+            </div>
+            
+            <div class="flex items-center gap-3 mt-4 md:mt-0">
+                <button onclick="openMemoryBook()" class="bg-amber-800 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl hover:bg-amber-900 transition-all flex items-center gap-1.5 shadow-md border border-amber-950/20">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> Open Memory Book
+                </button>
+                <button onclick="navigateToPage(2)" class="premium-gradient text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:opacity-95 transition-all flex items-center gap-1">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Save Another Memory
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-8 bg-pink-50/40 border border-pink-100/50 p-2.5 rounded-2xl">
+            <span class="text-xs font-extrabold text-amber-900/80 flex items-center gap-1 self-center px-2">Filter Moods:</span>
+            <button onclick="filterByMood('All')" class="mood-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-neutral-950 text-white shadow-sm transition-all">🌈 All Vibes</button>
+            <button onclick="filterByMood('Happy')" class="mood-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-pink-100 text-neutral-700 hover:bg-pink-50/50 transition-all">🎉 Happy</button>
+            <button onclick="filterByMood('Nostalgic')" class="mood-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-pink-100 text-neutral-700 hover:bg-pink-50/50 transition-all">🥺 Nostalgic</button>
+            <button onclick="filterByMood('Cozy')" class="mood-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-pink-100 text-neutral-700 hover:bg-pink-50/50 transition-all">☕ Cozy</button>
+            <button onclick="filterByMood('Adventurous')" class="mood-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-pink-100 text-neutral-700 hover:bg-pink-50/50 transition-all">🏔️ Adventure</button>
+        </div>
+
+        <div id="timelineWrapper" class="timeline-container w-full min-h-[100px]">
+            <div id="capsuleGrid" class="space-y-12 md:space-y-8 relative"></div>
+        </div>
+    </div>
+
+    <div id="memoryBookModal" class="fixed inset-0 bg-neutral-950/90 backdrop-blur-md hidden flex flex-col justify-between p-4 md:p-8 z-50 overflow-y-auto">
+        <div class="flex justify-between items-center w-full max-w-5xl mx-auto mb-4">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">📖</span>
+                <h3 class="text-white font-extrabold tracking-tight text-sm md:text-base">Personal Memory Diary</h3>
+            </div>
+            <button onclick="closeMemoryBook()" class="text-neutral-400 hover:text-white transition-colors bg-white/10 p-2 rounded-full">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="w-full max-w-5xl mx-auto flex-1 flex items-center justify-center py-2 md:py-4">
+            <div id="bookContainer" class="w-full max-w-4xl bg-[#fffdfa] rounded-3xl shadow-2xl border-4 border-[#5c3a21] p-4 md:p-8 min-h-[450px] md:max-h-[75vh] flex flex-col md:flex-row gap-6 relative overflow-hidden">
+                
+                <div class="flex-1 flex flex-col justify-between border-b md:border-b-0 md:border-r border-amber-900/10 pb-6 md:pb-0 md:pr-8 overflow-y-auto max-h-[350px] md:max-h-none">
+                    <div class="flex-1 overflow-y-auto story-scroll mb-4 pr-1">
+                        <div class="flex items-center justify-between mb-4">
+                            <span id="bookPageCategory" class="text-[10px] font-black uppercase tracking-wider bg-pink-50 text-pink-700 border border-pink-100 px-2 py-1 rounded">🏔️ Family Trip</span>
+                            <span id="bookPageDate" class="text-xs text-amber-900/60 font-semibold diary-font">June 15, 2026</span>
+                        </div>
+                        <h2 id="bookPageTitle" class="text-2xl md:text-3xl font-bold text-amber-950 diary-font mb-4">My Beautiful Day</h2>
+                        <p id="bookPageMessage" class="text-sm md:text-base text-amber-900/80 leading-relaxed diary-font italic whitespace-pre-line">
+                            Writeup story goes here...
+                        </p>
+                    </div>
+                    <span class="text-xs font-bold text-amber-800/40 text-left self-start mt-2">Diary Page <span id="currentPageNum">1</span></span>
+                </div>
+
+                <div class="flex-1 flex flex-col justify-between items-center pl-0 md:pl-8 overflow-y-auto max-h-[350px] md:max-h-none">
+                    <div class="w-full max-w-xs polaroid-frame p-4 rounded-lg relative my-auto">
+                        <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-24 h-6 tape-effect"></div>
+                        <img id="bookPageImage" src="" class="w-full h-44 md:h-56 object-cover rounded shadow-inner" alt="Polaroid Memory Image">
+                        <div class="text-center pt-4 diary-font italic text-amber-950 text-xs font-bold" id="polaroidCaption">
+                            Captured Moment ✨
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-amber-800/40 text-right self-end mt-4">Interactive Album</span>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="w-full max-w-5xl mx-auto flex justify-between items-center pt-4">
+            <button onclick="prevBookPage()" class="bg-white/10 hover:bg-white/20 text-white font-bold text-xs px-5 py-3 rounded-xl flex items-center gap-2 transition-all">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> Previous Page
+            </button>
+            <span class="text-xs text-neutral-400 font-bold hidden sm:inline">Flip through your life chapters</span>
+            <button onclick="nextBookPage()" class="bg-white/10 hover:bg-white/20 text-white font-bold text-xs px-5 py-3 rounded-xl flex items-center gap-2 transition-all">
+                Next Page <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <footer class="text-center text-xs text-neutral-500 font-semibold tracking-wide mt-8">
+        Designed with ❤️ by Haram
+    </footer>
+
+    <script>
+        let currentUser = localStorage.getItem('logged_in_user') || null;
+        let capsules = [];
+        let currentBookIndex = 0; // Tracks active diary book index
+        let activeMoodFilter = 'All'; // Active filter mood
+
+        // UI references
+        const authPage = document.getElementById('authPage');
+        const appHeader = document.getElementById('appHeader');
+        const activeUsername = document.getElementById('activeUsername');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const tabLogin = document.getElementById('tabLogin');
+        const tabRegister = document.getElementById('tabRegister');
+
+        const capsuleForm = document.getElementById('capsuleForm');
+        const capsuleGrid = document.getElementById('capsuleGrid');
+        const imageUpload = document.getElementById('imageUpload');
+        const uploadStatusText = document.getElementById('uploadStatusText');
+
+        let selectedCategory = 'Family Trip';
+        let selectedEmoji = '🏔️';
+        let uploadedImageBase64 = ''; 
+
+        window.addEventListener('DOMContentLoaded', () => {
+            evaluateAuthStatus();
+        });
+
+        function evaluateAuthStatus() {
+            if (currentUser) {
+                authPage.classList.add('hidden');
+                appHeader.classList.remove('hidden');
+                activeUsername.textContent = currentUser;
+                capsules = JSON.parse(localStorage.getItem(`memories_${currentUser}`)) || [];
+                navigateToPage(1); // Normal entry landing page
+            } else {
+                authPage.classList.remove('hidden');
+                appHeader.classList.add('hidden');
+                document.getElementById('page1').classList.add('hidden');
+                document.getElementById('page2').classList.add('hidden');
+                document.getElementById('page3').classList.add('hidden');
+                document.getElementById('page4').classList.add('hidden');
+                capsules = [];
+            }
+            lucide.createIcons();
+        }
+
+        function switchAuthTab(tab) {
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                tabLogin.className = "flex-1 pb-3 text-sm font-black border-b-2 border-pink-400 text-pink-600";
+                tabRegister.className = "flex-1 pb-3 text-sm font-bold border-b-2 border-transparent text-neutral-400 hover:text-neutral-650";
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                tabLogin.className = "flex-1 pb-3 text-sm font-bold border-b-2 border-transparent text-neutral-400 hover:text-neutral-650";
+                tabRegister.className = "flex-1 pb-3 text-sm font-black border-b-2 border-pink-400 text-pink-600";
+            }
+        }
+
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('regUser').value.trim();
+            const password = document.getElementById('regPass').value;
+
+            if (!username || !password) return;
+
+            let users = JSON.parse(localStorage.getItem('registered_users')) || {};
+            if (users[username]) {
+                alert("Username already exists!");
+                return;
+            }
+
+            users[username] = password;
+            localStorage.setItem('registered_users', JSON.stringify(users));
+            alert("Account created successfully!");
+
+            currentUser = username;
+            localStorage.setItem('logged_in_user', username);
+            registerForm.reset();
+            evaluateAuthStatus();
+        });
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUser').value.trim();
+            const password = document.getElementById('loginPass').value;
+
+            let users = JSON.parse(localStorage.getItem('registered_users')) || {};
+
+            if (users[username] && users[username] === password) {
+                currentUser = username;
+                localStorage.setItem('logged_in_user', username);
+                loginForm.reset();
+                evaluateAuthStatus();
+            } else {
+                alert("Invalid username or password!");
+            }
+        });
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('logged_in_user');
+            evaluateAuthStatus();
+        }
+
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    uploadedImageBase64 = event.target.result;
+                    uploadStatusText.textContent = file.name.substring(0, 15) + '...';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function navigateToPage(pageNumber) {
+            if (!currentUser) {
+                evaluateAuthStatus();
+                return;
+            }
+            document.getElementById('page1').classList.add('hidden');
+            document.getElementById('page2').classList.add('hidden');
+            document.getElementById('page3').classList.add('hidden');
+            document.getElementById('page4').classList.add('hidden');
+
+            document.getElementById(`page${pageNumber}`).classList.remove('hidden');
+            
+            if (pageNumber === 4) {
+                renderVaultRegistry();
+            }
+        }
+
+        function selectTemplate(category, emoji) {
+            selectedCategory = category;
+            selectedEmoji = emoji;
+            
+            document.getElementById('formCategory').textContent = category;
+            document.getElementById('formEmoji').textContent = emoji;
+            
+            navigateToPage(3);
+        }
+
+        function toggleCustomThemeModal(show) {
+            const modal = document.getElementById('customThemeModal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function createNewCustomTheme() {
+            const customTitleInput = document.getElementById('customTitle');
+            const customEmojiInput = document.getElementById('customEmoji');
+            const title = customTitleInput.value.trim();
+            const emoji = customEmojiInput.value;
+
+            if (!title) {
+                alert("Please enter a theme title!");
+                return;
+            }
+
+            const templatesContainer = document.getElementById('templatesContainer');
+            const customButton = document.createElement('button');
+            customButton.className = "glass hover:border-pink-300 hover:bg-pink-50/50 p-6 rounded-2xl text-center group flex flex-col items-center justify-center transition-all hover:-translate-y-1";
+            customButton.onclick = function() { selectTemplate(title, emoji); };
+            customButton.innerHTML = `
+                <span class="text-3xl mb-3">${emoji}</span>
+                <span class="text-sm font-extrabold text-neutral-900">${title}</span>
+            `;
+
+            templatesContainer.insertBefore(customButton, templatesContainer.lastElementChild);
+            customTitleInput.value = '';
+            toggleCustomThemeModal(false);
+        }
+
+        capsuleForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const newCapsule = {
+                id: 'cap_' + Date.now(),
+                title: document.getElementById('title').value,
+                message: document.getElementById('message').value,
+                category: selectedCategory,
+                emoji: selectedEmoji,
+                mood: document.getElementById('moodSelect').value, // Mood selection
+                mediaUrl: uploadedImageBase64 || 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=80',
+                memoryDate: document.getElementById('memoryDate').value,
+                sealedAt: Date.now()
+            };
+
+            capsules.push(newCapsule);
+            localStorage.setItem(`memories_${currentUser}`, JSON.stringify(capsules));
+            
+            capsuleForm.reset();
+            uploadedImageBase64 = '';
+            uploadStatusText.textContent = 'Select Image';
+            
+            navigateToPage(4);
+        });
+
+        function deleteCapsule(id) {
+            capsules = capsules.filter(c => c.id !== id);
+            localStorage.setItem(`memories_${currentUser}`, JSON.stringify(capsules));
+            renderVaultRegistry();
+        }
+
+        function downloadMemoryCard(cardId, title) {
+            const cardElement = document.getElementById(cardId);
+            const downloadBtnArea = cardElement.querySelector('.download-btn-area');
+            
+            if (downloadBtnArea) downloadBtnArea.style.display = 'none';
+
+            html2canvas(cardElement, {
+                useCORS: true, 
+                backgroundColor: '#ffffff',
+                scale: 2 
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `${title.replace(/\s+/g, '_')}_memory.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.9);
+                link.click();
+
+                if (downloadBtnArea) downloadBtnArea.style.display = 'flex';
+            }).catch(err => {
+                console.error("Error generating image:", err);
+                if (downloadBtnArea) downloadBtnArea.style.display = 'flex';
+            });
+        }
+
+        // ==================== 📖 DIARY BOOK LOGIC ====================
+        function openMemoryBook() {
+            if (capsules.length === 0) {
+                alert("Book open karne ke liye pehle kam se kam ek memory save karein! 😉");
+                return;
+            }
+            currentBookIndex = 0;
+            document.getElementById('memoryBookModal').classList.remove('hidden');
+            renderBookPage();
+        }
+
+        function closeMemoryBook() {
+            document.getElementById('memoryBookModal').classList.add('hidden');
+        }
+
+        function renderBookPage() {
+            if (capsules.length === 0) return;
+            const currentCap = capsules[currentBookIndex];
+            
+            // Format dynamic page elements
+            const formattedDate = currentCap.memoryDate ? new Date(currentCap.memoryDate).toLocaleDateString('en-US', {
+                year: 'numeric', month: 'long', day: 'numeric'
+            }) : 'No Date';
+
+            document.getElementById('bookPageCategory').textContent = `${currentCap.emoji} ${currentCap.category}`;
+            document.getElementById('bookPageDate').textContent = formattedDate;
+            document.getElementById('bookPageTitle').textContent = currentCap.title;
+            document.getElementById('bookPageMessage').textContent = currentCap.message;
+            document.getElementById('bookPageImage').src = currentCap.mediaUrl;
+            document.getElementById('currentPageNum').textContent = `${currentBookIndex + 1} of ${capsules.length}`;
+            document.getElementById('polaroidCaption').textContent = currentCap.title;
+        }
+
+        function nextBookPage() {
+            if (currentBookIndex < capsules.length - 1) {
+                currentBookIndex++;
+                renderBookPage();
+            } else {
+                alert("Aap is Diary ke aakhri page par hain! 📖✨");
+            }
+        }
+
+        function prevBookPage() {
+            if (currentBookIndex > 0) {
+                currentBookIndex--;
+                renderBookPage();
+            } else {
+                alert("Aap bilkul pehle page par hain!");
+            }
+        }
+
+        // ==================== 🧠 MOOD FILTER LOGIC ====================
+        function filterByMood(mood) {
+            activeMoodFilter = mood;
+            
+            // Toggle tab UI classes
+            const tabs = document.querySelectorAll('.mood-tab');
+            tabs.forEach(tab => {
+                if (tab.textContent.includes(mood === 'All' ? 'All' : mood)) {
+                    tab.className = "mood-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-neutral-950 text-white shadow-sm transition-all";
+                } else {
+                    tab.className = "mood-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-pink-100 text-neutral-700 hover:bg-pink-50/50 transition-all";
+                }
+            });
+
+            renderVaultRegistry();
+        }
+
+        function getMoodEmoji(mood) {
+            switch(mood) {
+                case 'Happy': return '🎉';
+                case 'Nostalgic': return '🥺';
+                case 'Cozy': return '☕';
+                case 'Adventurous': return '🏔️';
+                default: return '🌈';
+            }
+        }
+
+        // ==================== 📅 RENDER VAULT / TIMELINE REGISTRY ====================
+        function renderVaultRegistry() {
+            capsuleGrid.innerHTML = '';
+
+            // Filter capsules based on active mood
+            let filteredCapsules = capsules;
+            if (activeMoodFilter !== 'All') {
+                filteredCapsules = capsules.filter(c => c.mood === activeMoodFilter);
+            }
+
+            if (filteredCapsules.length === 0) {
+                capsuleGrid.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <p class="text-neutral-400 text-sm">No memories match this mood or category. Try saving another one!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Sort capsules chronologically (Feature 5 Timeline flow)
+            filteredCapsules.sort((a, b) => new Date(a.memoryDate) - new Date(b.memoryDate));
+
+            filteredCapsules.forEach((capsule, index) => {
+                const formattedDate = capsule.memoryDate ? new Date(capsule.memoryDate).toLocaleDateString('en-US', {
+                    year: 'numeric', month: 'long', day: 'numeric'
+                }) : 'N/A';
+
+                const capsuleMood = capsule.mood || 'All';
+
+                // Setup Timeline wrapper column layout (Alternate left and right for desktop)
+                const outerDiv = document.createElement('div');
+                outerDiv.className = `flex flex-col md:flex-row items-start md:items-center relative w-full ${index % 2 === 0 ? 'md:justify-start' : 'md:justify-end'}`;
+
+                // Centralized Point Icon on the path
+                const pathIcon = document.createElement('div');
+                pathIcon.className = "absolute left-5 md:left-1/2 -translate-x-1/2 w-9 h-9 rounded-full border-4 border-white premium-gradient shadow-md z-10 flex items-center justify-center text-xs text-white";
+                pathIcon.innerHTML = `${capsule.emoji}`;
+
+                // Card Wrapper
+                const card = document.createElement('div');
+                card.id = capsule.id; 
+                card.className = `glass rounded-2xl p-4 border border-pink-100 flex flex-col justify-between transition-all relative shadow-sm hover:shadow-md ml-12 md:ml-0 w-[calc(100%-48px)] md:w-[45%]`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-[10px] px-2.5 py-1 rounded-md font-extrabold uppercase bg-pink-50 border border-pink-100 text-pink-700 flex items-center gap-1">
+                                <i data-lucide="check-circle" class="w-3.5 h-3.5 text-pink-500"></i> Saved
+                            </span>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-sky-50 text-sky-800 border border-sky-100">
+                                ${capsule.emoji} ${capsule.category}
+                            </span>
+                        </div>
+
+                        <h3 class="text-base font-extrabold text-neutral-900 mb-2">${capsule.title}</h3>
+                        
+                        <div class="mt-2 text-sm">
+                            <p class="text-neutral-700 leading-relaxed text-xs font-normal bg-white/60 p-3 rounded-xl border border-pink-100/50 mb-3">${capsule.message}</p>
+                            <img src="${capsule.mediaUrl}" class="w-full h-40 object-cover rounded-xl border border-neutral-150 shadow-inner" crossorigin="anonymous" onerror="this.style.display='none'"/>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-pink-100/60">
+                        <div class="flex justify-between items-center text-[11px] text-neutral-500 mb-2">
+                            <span>📅 ${formattedDate}</span>
+                            <span class="font-extrabold text-pink-500">Vibe: ${getMoodEmoji(capsuleMood)} ${capsuleMood}</span>
+                        </div>
+                        <div class="download-btn-area flex justify-between items-center pt-1 border-t border-neutral-100">
+                            <button onclick="downloadMemoryCard('${capsule.id}', '${capsule.title}')" class="text-sky-700 hover:text-sky-900 font-bold text-xs flex items-center gap-1 transition-colors">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Card
+                            </button>
+                            <button onclick="deleteCapsule('${capsule.id}')" class="text-neutral-400 hover:text-red-500 transition-colors flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                outerDiv.appendChild(pathIcon);
+                outerDiv.appendChild(card);
+                capsuleGrid.appendChild(outerDiv);
+            });
+            
+            lucide.createIcons();
+        }
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
