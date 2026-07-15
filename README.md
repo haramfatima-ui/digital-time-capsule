@@ -4,16 +4,7 @@ An interactive, responsive, and beautifully designed **Digital Scrapbook & Memor
 
 Built with passion for **Hackweek 2026**.
 
----
 
-## 🌟 Live Demo & Code
-
-* **🚀 Live Demo Website:** [https://haramfatima-ui.github.io/digital-time-capsule/](https://www.google.com/search?q=https://haramfatima-ui.github.io/digital-time-capsule/)
-
-* **💻 GitHub Repository:** 
-
-
----
 
 ## ✨ Key Features
 
@@ -110,20 +101,19 @@ Want to run this project on your own machine? It takes less than a minute:
 1. **Clone the repository:**
 ```bash
 git clone https://github.com/haramfatima-ui/digital-time-capsule.git
-```[cite: 1]
+```
 
 ```
 
-
-2. **Navigate into the folder:**
-```bash
+2.Navigate into the folder:
 cd digital-time-capsule
-```[cite: 1]
+
 
 ```
 
 
 3. **Launch the app:**
+   
 * Simply double-click the `index.html` file to open it in any web browser, or use a VS Code extension like **Live Server**.
 
 
@@ -139,15 +129,5 @@ digital-time-capsule/
 │
 ├── index.html        # Main landing, dashboards, book modal, forms, styles & scripts
 └── README.md         # Professional documentation & project highlight
-```[cite: 1]
-
----
-
-## 📄 License
-Distributed under the **MIT License**. Feel free to use, fork, or modify this project for educational and open-source purposes[cite: 1].
-
----
-
-### Designed with ❤️ by Haram Fatima (Hackweek 2026)[cite: 1]
-
 ```
+
